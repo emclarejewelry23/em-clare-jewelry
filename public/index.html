@@ -177,6 +177,23 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:
 .ask{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:8px;font-size:14px}
 .ask .val{font-weight:500;user-select:all;word-break:break-word}
 
+/* cart */
+.cartbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.cartbtn .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--emerald);color:var(--on-emerald);font-size:11px;letter-spacing:0;display:inline-grid;place-items:center;box-sizing:border-box}
+.cartbtn:hover{color:var(--brass)}
+.cartbtn:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+@media (max-width:640px){.cartbtn{font-size:11px;letter-spacing:.1em}}
+nav.main{align-items:center}
+.brand b{white-space:nowrap}
+@media (max-width:520px){nav.main a[href="#custom"]{display:none}}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.crow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
+.crow img,.crow .noimg{width:64px;height:80px;object-fit:cover;border-radius:2px;background:var(--tray)}
+.crow b{font-weight:400;font-family:var(--f-display);font-size:17px;line-height:1.25;display:block;margin-bottom:4px}
+.sum{display:grid;gap:6px;padding-block:16px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:12px}
+.sum .total{font-family:var(--f-display);font-size:20px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+
 /* manage button */
 .manage-fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:35;box-shadow:0 10px 30px -10px rgba(0,0,0,.45)}
 .manage-fab .dot{width:8px;height:8px;border-radius:50%;background:#e0a33a;display:inline-block}
@@ -306,7 +323,7 @@ function renderStore(){
   (s.ribbon?'<div class="ribbon"><div class="wrap">'+esc(s.ribbon).replace(/ · /g,' <span>&middot;</span> ')+'</div></div>':'')+
   '<header class="topbar"><div class="wrap bar">'+
     '<a class="brand" href="#top" aria-label="e.m. clare jewelry, home"><img class="sticker" src="'+LOGO+'" alt=""><span><b>e.m. clare</b><i>jewelry</i></span></a>'+
-    '<nav class="main" aria-label="Main"><a href="#shop">Shop</a><a href="#custom">Custom</a><a href="#about">About</a><a href="#contact">Contact</a></nav>'+
+    '<nav class="main" aria-label="Main"><a href="#shop">Shop</a><a href="#custom">Custom</a><a href="#about">About</a><a href="#contact">Contact</a>'+cartBtn()+'</nav>'+
   '</div></header>'+
   '<main id="top">'+
   '<section class="hero"><div class="wrap hero-grid">'+
@@ -341,8 +358,9 @@ function renderStore(){
   '</main>'+
   '<footer class="site"><div class="wrap"><span>&copy; '+year+' e.m. clare jewelry</span><span class="script" style="color:var(--brass);font-size:20px">something special inside</span>'+(cap.canEdit?'':'<button class="linkbtn" data-act="login" style="color:inherit;opacity:.7;font-size:12px">Shop login</button>')+'</div></footer>'+
   (cap.canEdit?'<button class="btn manage-fab" data-act="manage">'+(dirty?'<span class="dot" aria-hidden="true"></span>':'')+'Manage shop</button>':'')+
-  '<div id="modal-root"></div><div id="admin-root"></div><div id="toast-root"></div>';
+  '<div id="modal-root"></div><div id="cart-root"></div><div id="admin-root"></div><div id="toast-root"></div>';
   if(ui.adminOpen)renderAdmin();
+  if(ui.cartOpen)renderCart();
   routeModal();
 }
 
@@ -350,8 +368,9 @@ function renderStore(){
 function openProduct(id){location.hash="p-"+id}
 function routeModal(){
   var root=$("#modal-root");if(!root)return;
+  if(ui.thanks){root.innerHTML=thanksHtml();document.body.style.overflow="hidden";return}
   var m=/^#p-(.+)$/.exec(location.hash);
-  if(!m){root.innerHTML="";document.body.style.overflow=ui.adminOpen?"hidden":"";return}
+  if(!m){root.innerHTML="";document.body.style.overflow=(ui.adminOpen||ui.cartOpen)?"hidden":"";return}
   var p=data.products.filter(function(x){return x.id===m[1]})[0];
   if(!p||(p.hidden&&!cap.canEdit)){root.innerHTML="";return}
   var s=shop(),photos=p.photos||[],i=0;
@@ -361,6 +380,7 @@ function routeModal(){
     var statusCls=p.status==="sold"?"sold":p.status==="made-to-order"?"made":"available";
     var action;
     if(p.status==="sold"){action='<p>This piece has found its home. Ask about something similar.</p>'}
+    else if(cartOn()&&canBuy(p)){action='<div class="actions">'+(cart.indexOf(p.id)>=0?'<button class="btn" data-act="cart">In your cart &middot; View cart</button>':'<button class="btn" data-add="'+esc(p.id)+'">Add to cart &middot; '+esc(money(p.price))+'</button>')+'<button class="btn ghost" data-buy="'+esc(p.id)+'">Buy now</button></div><p class="buy-note">'+(shipCents()?'Shipping '+esc(money(shipCents()/100))+' per order.':'Free shipping.')+' Secure checkout by Stripe.</p>'}
     else if(buy){action='<a class="btn" href="'+esc(buy)+'" target="_blank" rel="noopener">'+(p.status==="made-to-order"?"Order now":"Buy now")+(p.price!==""&&p.price!=null?" &middot; "+esc(money(p.price)):"")+'</a><p class="buy-note">Secure checkout opens in a new tab.</p>'}
     else{action='<p class="buy-note">To purchase, send a note with the piece name and Jennifer will reply with payment details.</p>'}
     root.innerHTML='<div class="overlay" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(p.name)+'">'+
@@ -383,7 +403,66 @@ function routeModal(){
   }
   draw();document.body.style.overflow="hidden";
 }
-function closeModal(){if(/^#p-/.test(location.hash)){history.pushState(null,"",location.pathname+location.search+"#shop");routeModal()}}
+function closeModal(){if(ui.thanks){ui.thanks=false;routeModal();return}if(/^#p-/.test(location.hash)){history.pushState(null,"",location.pathname+location.search+"#shop");routeModal()}}
+
+/* ---------- cart ---------- */
+var CART_KEY="emclare-cart",SID_KEY="emclare-checkout";
+var checkoutCfg={enabled:false,tax:false};
+var cart=[];
+function loadCart(){try{var c=JSON.parse(localStorage.getItem(CART_KEY)||"[]");cart=Array.isArray(c)?c.filter(function(x){return typeof x==="string"}):[]}catch(e){cart=[]}}
+function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart))}catch(e){}}
+function getSid(){try{return localStorage.getItem(SID_KEY)||""}catch(e){return ""}}
+function setSid(v){try{v?localStorage.setItem(SID_KEY,v):localStorage.removeItem(SID_KEY)}catch(e){}}
+function byId(id){return data.products.filter(function(x){return x.id===id})[0]}
+function canBuy(p){return !!(p&&!p.hidden&&p.status!=="sold"&&Number(p.price)>0)}
+function cartOn(){return !!checkoutCfg.enabled}
+function cartItems(){var keep=cart.filter(function(id){return canBuy(byId(id))});if(keep.length!==cart.length){cart=keep;saveCart()}return cart.map(byId)}
+function shipCents(){var f=Number(shop().shippingFee);return isFinite(f)&&f>0?Math.round(f*100):0}
+function cartBtn(){if(!cartOn())return "";var n=cartItems().length;return '<button class="cartbtn" data-act="cart" aria-label="Cart, '+n+(n===1?' piece':' pieces')+'">Cart<span class="n">'+n+'</span></button>'}
+function refreshCartBtn(){var b=$(".cartbtn");if(b)b.outerHTML=cartBtn()}
+function addToCart(id){if(cart.indexOf(id)<0){cart.push(id);saveCart()}refreshCartBtn();routeModal();toast("Added to your cart")}
+function removeFromCart(id){cart=cart.filter(function(x){return x!==id});saveCart();refreshCartBtn();renderCart();routeModal()}
+function openCart(){ui.cartOpen=true;ui.cartMsg=null;if(/^#p-/.test(location.hash))closeModal();renderCart()}
+function closeCart(){ui.cartOpen=false;var r=$("#cart-root");if(r)r.innerHTML="";if(!/^#p-/.test(location.hash)&&!ui.thanks)document.body.style.overflow=""}
+function renderCart(){
+  var r=$("#cart-root");if(!r||!ui.cartOpen)return;
+  var items=cartItems(),sub=0,ship=shipCents(),body;
+  items.forEach(function(p){sub+=Math.round(Number(p.price)*100)});
+  if(!items.length){body='<div class="empty" style="margin-top:8px"><h3>Your cart is empty</h3><p>Every piece is one of a kind and made by hand.</p><button class="btn" data-act="shop-now">Shop the collection</button></div>'}
+  else{
+    body=items.map(function(p){var img=p.photos&&p.photos[0];return '<div class="crow">'+(img?'<img src="'+esc(src(img))+'" alt="">':'<div class="noimg"></div>')+'<div style="min-width:0"><b>'+esc(p.name)+'</b><button class="linkbtn" data-rmcart="'+esc(p.id)+'" style="font-size:13px">Remove</button></div><span class="price">'+esc(money(p.price))+'</span></div>'}).join("")+
+    '<div class="sum"><div><span>Subtotal</span><span>'+esc(money(sub/100))+'</span></div><div><span>Shipping</span><span>'+(ship?esc(money(ship/100)):'Free')+'</span></div>'+(checkoutCfg.tax?'<div><span>Sales tax</span><span>Added at checkout</span></div>':'')+'<div class="total"><span>Total</span><span>'+esc(money((sub+ship)/100))+'</span></div></div>'+
+    '<button class="btn" data-act="checkout" style="width:100%"'+(ui.checkingOut?' disabled':'')+'>'+(ui.checkingOut?'Opening secure checkout…':'Checkout')+'</button>'+
+    '<p class="buy-note" style="margin-top:10px;text-align:center">Secure checkout by Stripe. Add a note at checkout, like gold or silver clasp.</p>';
+  }
+  r.innerHTML='<div class="admin" data-cart-bg="1"><div class="panel" role="dialog" aria-modal="true" aria-label="Your cart" style="width:min(460px,100%)">'+
+    '<div class="phead"><div class="top"><h2>Your cart</h2><button class="iconbtn" data-act="close-cart" aria-label="Close cart">&times;</button></div></div>'+
+    '<div class="pbody">'+(ui.cartMsg?'<div class="msg'+(ui.cartMsg.err?' err':'')+'">'+esc(ui.cartMsg.text)+'</div>':'')+body+'</div></div></div>';
+  document.body.style.overflow="hidden";
+}
+function checkout(ids,single){
+  if(ui.checkingOut||!ids.length)return;
+  ui.checkingOut=true;ui.cartMsg=null;if(ui.cartOpen)renderCart();else toast("Opening secure checkout…");
+  fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:ids,prev:getSid()})})
+  .then(function(r){return r.json().catch(function(){return {}}).then(function(b){return {ok:r.ok,status:r.status,b:b||{}}})})
+  .then(function(x){
+    if(x.ok&&x.b.url){setSid(x.b.id||"");location.href=x.b.url;return}
+    ui.checkingOut=false;
+    var b=x.b,text;
+    function names(list){return list.map(function(id){var p=byId(id);return p?String(p.name).trim():""}).filter(Boolean).join(", ")}
+    if(x.status===503&&single){var p1=byId(ids[0]),u=p1&&safeUrl(p1.buyUrl);if(u){location.href=u;return}}
+    if(b.sold&&b.sold.length){cart=cart.filter(function(id){return b.sold.indexOf(id)<0});saveCart();b.sold.forEach(function(id){var p=byId(id);if(p)p.status="sold"});text="Sorry, "+names(b.sold)+" just sold."+(cart.length?" The rest of your cart is ready.":"")}
+    else if(b.busy&&b.busy.length){text="Someone is checking out with "+names(b.busy)+" right now. Please try again in about 30 minutes."}
+    else text=b.error||"Checkout couldn’t start. Please try again.";
+    if(single&&!ui.cartOpen){renderStore();toast(text)}else{ui.cartMsg={err:1,text:text};ui.cartOpen=true;renderStore()}
+  },function(){ui.checkingOut=false;var t="Checkout couldn’t start. Check your connection and try again.";if(ui.cartOpen){ui.cartMsg={err:1,text:t};renderCart()}else toast(t)});
+}
+function thanksHtml(){
+  return '<div class="overlay" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="Thank you" style="grid-template-columns:1fr;width:min(520px,100%)"><button class="x" data-close="1" aria-label="Close">&times;</button>'+
+    '<div class="pinfo" style="text-align:center;align-items:center;padding:48px 30px 40px"><img class="sticker" src="'+LOGO+'" alt="" style="width:84px"><h2>Thank you for your order</h2>'+
+    '<p class="prose" style="font-size:16px">Your receipt is on its way to your email. Jennifer will wrap your piece by hand and ship it soon.</p>'+
+    '<span class="script" style="color:var(--brass);font-size:26px">something special inside</span><button class="btn" data-close="1">Keep browsing</button></div></div></div>';
+}
 
 /* ---------- editing helpers ---------- */
 function markDirty(){dirty=true;try{localStorage.setItem(DRAFT_KEY,JSON.stringify({base:published.updated||"",data:data}))}catch(e){}updateState()}
@@ -436,7 +515,7 @@ function listHtml(){
     return '<div class="prow">'+(img?'<img src="'+esc(src(img))+'" alt="">':'<div class="noimg"></div>')+
       '<div class="t"><b>'+esc(p.name||"Untitled piece")+'</b><small>'+esc(money(p.price)||"No price")+' · '+esc(p.category||"No category")+
       (p.status==="sold"?'<span class="pill">Sold</span>':p.status==="made-to-order"?'<span class="pill">Made to order</span>':'')+
-      (p.hidden?'<span class="pill">Hidden</span>':'')+(!safeUrl(p.buyUrl)&&p.status!=="sold"?'<span class="pill">No checkout link</span>':'')+'</small></div>'+
+      (p.hidden?'<span class="pill">Hidden</span>':'')+(!cartOn()&&!safeUrl(p.buyUrl)&&p.status!=="sold"?'<span class="pill">No checkout link</span>':'')+(cartOn()&&!(Number(p.price)>0)&&p.status!=="sold"&&!p.hidden?'<span class="pill">No price</span>':'')+'</small></div>'+
       '<div class="ctl"><button class="iconbtn" data-move="'+k+'" data-dir="-1" aria-label="Move up"'+(k===0?' disabled':'')+'>&uarr;</button><button class="iconbtn" data-move="'+k+'" data-dir="1" aria-label="Move down"'+(k===ps.length-1?' disabled':'')+'>&darr;</button><button class="btn small ghost" data-edit="'+esc(p.id)+'">Edit</button></div></div>';
   }).join("")+'</div>';
 }
@@ -464,7 +543,7 @@ function editorHtml(id){
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="f-photourl" type="url" placeholder="Or paste an image link (https://…)" style="flex:1;min-width:0;font:15px var(--f-body);padding:9px 12px;border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink)"><button class="btn small ghost" data-act="addurl">Add link</button></div></div>'+
     field("f-desc","Description",'<textarea id="f-desc" data-k="description" placeholder="What makes this piece special — the stones, the story, how it wears.">'+esc(p.description)+'</textarea>')+
     field("f-details","Details",'<textarea id="f-details" data-k="details" placeholder="Materials: sterling silver&#10;Length: 18 in&#10;Care: store dry, polish with a soft cloth">'+esc(p.details)+'</textarea>','One detail per line.')+
-    field("f-buy","Checkout link",'<input id="f-buy" type="url" data-k="buyUrl" value="'+esc(p.buyUrl)+'" placeholder="https://buy.stripe.com/…">','Paste the Stripe Payment Link (or PayPal link) for this piece. Without one, shoppers are asked to email you.')+
+    field("f-buy","Checkout link",'<input id="f-buy" type="url" data-k="buyUrl" value="'+esc(p.buyUrl)+'" placeholder="https://buy.stripe.com/…">',(cartOn()?'Optional backup. Shoppers buy through the cart, which sends this piece’s name, price and main photo to Stripe automatically.':'Paste the Stripe Payment Link (or PayPal link) for this piece. Without one, shoppers are asked to email you.'))+
     '<label class="check"><input id="f-hidden" type="checkbox" data-k="hidden"'+(p.hidden?' checked':'')+'> Hide from the shop (keeps it saved here)</label>'+
     '<div class="danger">'+(ui.confirmDelete?'<span>Delete “'+esc(p.name||"this piece")+'” for good?</span><button class="btn small warn" data-act="del-yes">Delete</button><button class="btn small ghost" data-act="del-no">Keep it</button>':'<button class="btn small warn" data-act="del">Delete piece</button>')+
     '<span style="flex:1"></span><button class="btn small" data-act="back">Done</button></div>'+
@@ -486,6 +565,7 @@ function shopHtml(){
       (cap.assets&&(s.strip||[]).length<8?'<label class="upload">'+(ui.uploading?'Uploading…':'+ Add photos')+'<input id="s-upload-strip" type="file" accept="image/*" multiple></label>':'')+'</div><span class="hint">A row of photos linking to your Instagram. Leave empty to hide the section.</span></div>'+
     '<h3 style="font-size:22px">Contact &amp; policies</h3>'+
     '<div class="frow">'+i("email","Email shoppers can reach you at","you@example.com","email")+i("instagram","Instagram username","em_clare_jewelry")+'</div>'+
+    i("shippingFee","Shipping charge per order (USD)","0","number","Leave at 0 for free shipping. Shoppers pay this once per order at checkout.")+
     t("shipping","Shipping, returns and care","",4)+
     '<h3 style="font-size:22px">Categories</h3>'+
     field("s-cats","Categories, one per line",'<textarea id="s-cats" rows="5">'+esc((s.categories||[]).join("\n"))+'</textarea>','These become the filter buttons in the shop, in this order.')+
@@ -497,8 +577,9 @@ function photoField(key,label,hint){var s=shop();
     (cap.assets?'<label class="upload">'+(ui.uploading?'Uploading…':(s[key]?'Replace':'+ Add photo'))+'<input id="s-upload-'+key+'" data-shop-photo="'+key+'" type="file" accept="image/*"></label>':'<span class="hint">Sign in to upload photos.</span>')+'</div><span class="hint">'+hint+'</span></div>'}
 function helpHtml(){
   return '<div class="help">'+
-  '<h3>Adding a piece</h3><ol><li>Open <b>Pieces</b> and tap <b>Add a piece</b>.</li><li>Fill in the name, price, category and description, then add photos. The first photo is the main one.</li><li>Paste the piece’s checkout link (see below).</li><li>Tap <b>Publish changes</b>. Shoppers see the update right away.</li></ol>'+
-  '<h3>Getting paid with Stripe</h3><ol><li>Create a free account at stripe.com and connect your bank account.</li><li>In Stripe, go to <b>Payment Links</b> and create one for the piece, with its name, price and photo. Under Options, turn on <b>Collect customer addresses</b> (choose billing and shipping). For one-of-a-kind pieces, turn on <b>Limit the number of payments</b> and enter 1, so the link switches off after it sells.</li><li>Copy the link (it starts with https://buy.stripe.com/) and paste it into the piece’s <b>Checkout link</b>.</li><li>When a piece sells, set its status to <b>Sold</b> and publish. You can also deactivate the link in Stripe.</li></ol>'+
+  '<h3>Adding a piece</h3><ol><li>Open <b>Pieces</b> and tap <b>Add a piece</b>.</li><li>Fill in the name, price, category and description, then add photos. The first photo is the main one.</li><li>Make sure it has a price and its status is <b>Available</b> or <b>Made to order</b>.</li><li>Tap <b>Publish changes</b>. Shoppers see the update right away.</li></ol>'+
+  '<h3>Getting paid</h3><ol><li>Shoppers add pieces to their cart and pay through Stripe. Each piece’s name, price and main photo go to checkout automatically, so a new piece is ready to sell as soon as you publish it.</li><li>Stripe emails you each order with the shopper’s address and any note they added (like gold or silver clasp).</li><li>Sold pieces are marked <b>Sold</b> on the site automatically. If you refund an order and want to sell the piece again, set it back to <b>Available</b> and publish.</li><li>Set your shipping charge under <b>Shop details</b>. Leave it at 0 for free shipping.</li></ol>'+
+  '<h3>Backup: payment links</h3><ol><li>Create a free account at stripe.com and connect your bank account.</li><li>In Stripe, go to <b>Payment Links</b> and create one for the piece, with its name, price and photo. Under Options, turn on <b>Collect customer addresses</b> (choose billing and shipping). For one-of-a-kind pieces, turn on <b>Limit the number of payments</b> and enter 1, so the link switches off after it sells.</li><li>Copy the link (it starts with https://buy.stripe.com/) and paste it into the piece’s <b>Checkout link</b>.</li><li>When a piece sells, set its status to <b>Sold</b> and publish. You can also deactivate the link in Stripe.</li></ol>'+
   '<p style="margin-top:12px;color:var(--muted)">PayPal works the same way: paste a PayPal payment link instead. Pieces without a link ask shoppers to email you.</p>'+
   '<h3>Good to know</h3><ol><li>To get here, tap <b>Shop login</b> at the bottom of the site and enter the shop password. Tap <b>Sign out</b> when you use a shared computer.</li><li>Your edits are kept on this device until you publish, so you can close the manager and come back.</li><li>Use <b>Hide from the shop</b> to take a piece down without deleting it.</li><li>Change the order of pieces with the arrows; new favorites can go to the top.</li></ol></div>';
 }
@@ -531,9 +612,9 @@ function uploadFiles(files,onDone){
 function publish(){
   if(!cap.canEdit||ui.publishing||!dirty)return;
   ui.publishing=true;ui.msg=null;renderAdmin();
-  api("/api/catalog",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({base:published.updated||"",data:data})}).then(function(r){
+  api("/api/catalog",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({base:published.updated||"",seen:published.servedAt||"",data:data})}).then(function(r){
     try{localStorage.removeItem(DRAFT_KEY)}catch(e){}
-    data.updated=r.updated;published=clone(data);dirty=false;ui.publishing=false;
+    data.updated=r.updated;data.servedAt=r.servedAt;published=clone(data);dirty=false;ui.publishing=false;
     ui.msg={text:"Published. Shoppers now see your changes."};renderStoreKeepAdmin();
   },function(e){
     ui.publishing=false;
@@ -547,8 +628,12 @@ function renderStoreKeepAdmin(){var keep=ui.adminOpen;renderStore();if(keep)rend
 
 /* ---------- events ---------- */
 document.addEventListener("click",function(e){
-  var t=e.target.closest("button,a,[data-close],[data-admin-bg]");if(!t)return;
+  var t=e.target.closest("button,a,[data-close],[data-admin-bg],[data-cart-bg]");if(!t)return;
   if(t.hasAttribute("data-copy")){e.preventDefault();copy(t.getAttribute("data-copy"));return}
+  if(t.hasAttribute("data-add")){addToCart(t.getAttribute("data-add"));return}
+  if(t.hasAttribute("data-buy")){checkout([t.getAttribute("data-buy")],true);return}
+  if(t.hasAttribute("data-rmcart")){removeFromCart(t.getAttribute("data-rmcart"));return}
+  if(t.hasAttribute("data-cart-bg")&&e.target===t){closeCart();return}
   if(t.hasAttribute("data-open")){openProduct(t.getAttribute("data-open"));return}
   if(t.hasAttribute("data-filter")){ui.filter=t.getAttribute("data-filter");renderStore();return}
   if(t.hasAttribute("data-close")&&e.target===t){closeModal();return}
@@ -562,6 +647,10 @@ document.addEventListener("click",function(e){
   if(t.hasAttribute("data-rmshop")){shop()[t.getAttribute("data-rmshop")]="";markDirty();renderAdmin();return}
   if(t.hasAttribute("data-rmstrip")){shop().strip.splice(+t.getAttribute("data-rmstrip"),1);markDirty();renderAdmin();return}
   var act=t.getAttribute("data-act");if(!act)return;
+  if(act==="cart"){openCart();return}
+  if(act==="close-cart"){closeCart();return}
+  if(act==="checkout"){checkout(cartItems().map(function(p){return p.id}),false);return}
+  if(act==="shop-now"){closeCart();var sh=$("#shop");if(sh)sh.scrollIntoView();return}
   if(act==="manage"||act==="login"){ui.msg=null;openAdmin();return}
   if(act==="logout"){setToken("");ui.adminOpen=false;ui.editing=null;var ar=$("#admin-root");if(ar)ar.innerHTML="";document.body.style.overflow="";renderStore();toast("Signed out");return}
   if(act==="close-admin"){closeAdmin();return}
@@ -588,7 +677,7 @@ document.addEventListener("change",function(e){
   if(el.hasAttribute("data-shop-photo")){var key=el.getAttribute("data-shop-photo");uploadFiles(el.files,function(id){shop()[key]=id})}
   if(el.id==="s-upload-strip"){uploadFiles(Array.prototype.slice.call(el.files).slice(0,8-(shop().strip||[]).length),function(id){var st=shop().strip=shop().strip||[];if(st.length<8)st.push(id)})}
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(/^#p-/.test(location.hash))closeModal();else if(ui.adminOpen)closeAdmin()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(ui.cartOpen)closeCart();else if(ui.thanks||/^#p-/.test(location.hash))closeModal();else if(ui.adminOpen)closeAdmin()}});
 window.addEventListener("hashchange",function(){if(location.hash==="#manage"){openAdmin();return}routeModal()});
 window.addEventListener("beforeunload",function(){/* drafts live in localStorage */});
 
@@ -613,10 +702,16 @@ function loadCatalog(){
 function restoreDraft(){
   try{var raw=localStorage.getItem(DRAFT_KEY);if(raw){var dr=JSON.parse(raw);if(dr&&dr.data&&dr.base===(published.updated||"")){data=dr.data;dirty=true}else localStorage.removeItem(DRAFT_KEY)}}catch(x){}
 }
-setToken(getToken());
-loadCatalog().then(function(){
+setToken(getToken());loadCart();
+var orderState=(/[?&]order=(\w+)/.exec(location.search)||[])[1],orderSid=(/[?&]sid=(cs_\w+)/.exec(location.search)||[])[1];
+if(orderState){history.replaceState(null,"",location.pathname+location.hash)}
+if(orderState==="thanks"){cart=[];saveCart();setSid("");ui.thanks=true}
+if(orderState==="canceled"){if(orderSid)fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({release:orderSid})}).catch(function(){});setSid("")}
+var cfgReady=fetch("/api/checkout").then(function(r){return r.ok?r.json():null}).then(function(c){if(c)checkoutCfg=c},function(){});
+Promise.all([loadCatalog(),cfgReady]).then(function(){
   if(cap.canEdit)restoreDraft();
   renderStore();
+  if(orderState==="canceled")toast(cart.length?"Checkout canceled. Your cart is saved.":"Checkout canceled.");
   if(location.hash==="#manage")openAdmin();
 },function(){
   $("#app").innerHTML='<div class="wrap" style="padding-block:80px;text-align:center"><p class="eyebrow">e.m. clare jewelry</p><p style="margin-top:10px">The collection didn’t load. Check your connection and refresh the page.</p></div>';
