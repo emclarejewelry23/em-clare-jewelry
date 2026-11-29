@@ -1,6 +1,7 @@
 // Shared helpers for the shop's serverless functions.
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
+import { applySold } from "./checkout-core.mjs";
 
 // Everything the shop saves (catalog + uploaded photos) lives in one Netlify Blobs store.
 export function store() {
@@ -47,4 +48,37 @@ export function isSignedIn(req) {
   const want = Buffer.from(crypto.createHmac("sha256", secret()).update(m[1]).digest("base64url"));
   const got = Buffer.from(m[2]);
   return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
+// The saved catalog, or the starting catalog until Jennifer's first publish,
+// with any pieces Stripe has reported as sold marked Sold.
+export async function readCatalog(req) {
+  const s = store();
+  let c = await s.get("catalog", { type: "json" });
+  if (!c) {
+    const r = await fetch(new URL("/seed/catalog.json", req.url));
+    if (!r.ok) throw new Error("Starting catalog not found");
+    c = await r.json();
+  }
+  const sold = (await s.get("sold", { type: "json" })) || {};
+  return applySold(c, sold);
+}
+
+// Minimal Stripe API call with the key saved in Netlify (STRIPE_SECRET_KEY).
+export async function stripeApi(path, { method = "GET", body } = {}) {
+  const r = await fetch("https://api.stripe.com/v1" + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + (process.env.STRIPE_SECRET_KEY || ""),
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: body ? String(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error((j.error && j.error.message) || "Stripe error " + r.status);
+    e.status = r.status;
+    throw e;
+  }
+  return j;
 }
