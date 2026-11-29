@@ -1,4 +1,4 @@
-import { json, store, isSignedIn } from "../lib/shop.mjs";
+import { json, store, isSignedIn, readCatalog } from "../lib/shop.mjs";
 
 const MAX_BYTES = 1_500_000;
 
@@ -16,8 +16,9 @@ export default async (req) => {
   const s = store();
 
   if (req.method === "GET") {
-    const c = await s.get("catalog", { type: "json" });
-    if (!c) return json({ error: "No saved catalog yet" }, 404); // the page falls back to /seed/catalog.json
+    let c;
+    try { c = await readCatalog(req); } catch { return json({ error: "No saved catalog yet" }, 404); } // the page falls back to /seed/catalog.json
+    c = { ...c, servedAt: new Date().toISOString() };
     return json(isSignedIn(req) ? c : publicView(c));
   }
 
@@ -36,8 +37,20 @@ export default async (req) => {
     if (current) await s.setJSON("catalog-previous", current); // one-step backup
 
     const data = { ...body.data, updated: new Date().toISOString() };
+    delete data.servedAt;
+
+    // Pieces sold online since Jennifer opened the manager stay Sold. Ones she already saw
+    // as Sold keep whatever status she chose (for example, back to Available after a refund).
+    const sold = (await s.get("sold", { type: "json" })) || {};
+    const seen = Date.parse(body.seen || "") || 0;
+    for (const p of data.products) {
+      const e = sold[p.id];
+      if (e && Date.parse(e.at) > seen) p.status = "sold";
+    }
+
     await s.setJSON("catalog", data);
-    return json({ updated: data.updated });
+    if (Object.keys(sold).length) await s.delete("sold");
+    return json({ updated: data.updated, servedAt: new Date().toISOString() });
   }
 
   return json({ error: "Use GET or PUT" }, 405);
