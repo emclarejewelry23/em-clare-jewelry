@@ -70,7 +70,8 @@ export default async (req) => {
     session = await stripeApi("/checkout/sessions", { method: "POST", body: buildSessionParams({ items, origin, cfg, now }) });
   } catch (e) {
     console.error("Stripe checkout failed:", e.message);
-    return json({ error: "Checkout couldn't start. Please try again, or email the shop." }, 502);
+    const detail = `${e.status || ""} ${e.message || ""}`.replace(/(sk|rk|pk|whsec)_[A-Za-z0-9_*]+/g, "[key]").trim().slice(0, 240);
+    return json({ error: "Checkout couldn't start. Please try again, or email the shop.", detail }, 502);
   }
   const until = now + HOLD_MINUTES * 60 * 1000;
   for (const id of ids) holds[id] = { sid: session.id, until };
