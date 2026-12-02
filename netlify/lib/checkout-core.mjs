@@ -14,16 +14,20 @@ export function buyable(p) {
   return Boolean(p && typeof p === "object" && !p.hidden && p.status !== "sold" && cents(p.price) > 0);
 }
 
-// The Stripe key lives in Netlify as WEBSITE_CART. WEBSITE_CART_2 (the replacement key)
-// takes priority when present, and STRIPE_SECRET_KEY also works.
+// The Stripe key lives in Netlify. Newest name wins: WEBSITE_CART_3, then WEBSITE_CART_2,
+// WEBSITE_CART and STRIPE_SECRET_KEY. A value that isn't a complete key (e.g. the shortened
+// "rk_live_51Ab...XyZ" preview copied from Stripe's key list) is skipped in favour of one that is.
+const KEY_NAMES = ["WEBSITE_CART_3", "WEBSITE_CART_2", "WEBSITE_CART", "STRIPE_SECRET_KEY"];
+const FULL_KEY = /^(sk|rk)_(live|test)_[A-Za-z0-9]{20,}$/;
 export function stripeKey(env) {
-  return String((env && (env.WEBSITE_CART_2 || env.WEBSITE_CART || env.STRIPE_SECRET_KEY)) || "").trim();
+  const vals = KEY_NAMES.map((n) => String((env && env[n]) || "").trim()).filter(Boolean);
+  return vals.find((v) => FULL_KEY.test(v)) || vals[0] || "";
 }
 
 export function settings(env, catalog) {
   const fee = Number(catalog && catalog.shop && catalog.shop.shippingFee);
   return {
-    enabled: /^(sk|rk)_(live|test)_/.test(stripeKey(env)),
+    enabled: FULL_KEY.test(stripeKey(env)),
     shippingCents: Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : 0,
     tax: String(env.STRIPE_AUTOMATIC_TAX || "").toLowerCase() === "on",
   };

@@ -36,7 +36,7 @@ Shoppers add pieces to a cart and pay in one Stripe Checkout. Each piece's name,
 
 The cart only appears once the two settings below are in Netlify. Until then, each piece's **Checkout link** (a Stripe Payment Link) is used as before.
 
-1. **Stripe key.** In Stripe: **Developers → API keys → Create restricted key**. Name it "Website cart" and give it **Write** access to *Checkout Sessions*, *Products*, *Prices* and *Shipping rates* (everything else: None). Copy the key (starts with `rk_live_`) straight into Netlify: **Project configuration → Environment variables → Add a variable**, key `WEBSITE_CART`.
+1. **Stripe key.** In Stripe: **Developers → API keys → Create restricted key**. Name it "Website cart" and give it **Write** access to *Checkout Sessions*, *Products*, *Prices* and *Shipping rates* (everything else: None). Copy the key (starts with `rk_live_`) straight into Netlify: **Project configuration → Environment variables → Add a variable**, key `WEBSITE_CART_3` (the site also reads `WEBSITE_CART_2`, `WEBSITE_CART` or `STRIPE_SECRET_KEY`, preferring the newest name that holds a complete key). Use the full key from **Reveal**, not the shortened `rk_live_…` preview in the key list.
 2. **Webhook.** In Stripe: **Developers → Webhooks → Add endpoint**. URL: `https://emclarejewelry.com/api/stripe-webhook`. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`. Save, click **Reveal** under *Signing secret*, and add it in Netlify as `STRIPE_WEBHOOK_SECRET`.
 3. **Redeploy** (Deploys → Trigger deploy) so the settings take effect.
 
