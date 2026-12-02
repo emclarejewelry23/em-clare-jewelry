@@ -14,10 +14,15 @@ export function buyable(p) {
   return Boolean(p && typeof p === "object" && !p.hidden && p.status !== "sold" && cents(p.price) > 0);
 }
 
+// The Stripe key lives in Netlify as WEBSITE_CART (STRIPE_SECRET_KEY also works).
+export function stripeKey(env) {
+  return String((env && (env.WEBSITE_CART || env.STRIPE_SECRET_KEY)) || "").trim();
+}
+
 export function settings(env, catalog) {
   const fee = Number(catalog && catalog.shop && catalog.shop.shippingFee);
   return {
-    enabled: /^(sk|rk)_(live|test)_/.test(env.STRIPE_SECRET_KEY || ""),
+    enabled: /^(sk|rk)_(live|test)_/.test(stripeKey(env)),
     shippingCents: Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : 0,
     tax: String(env.STRIPE_AUTOMATIC_TAX || "").toLowerCase() === "on",
   };

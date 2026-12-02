@@ -1,7 +1,7 @@
 // Shared helpers for the shop's serverless functions.
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
-import { applySold } from "./checkout-core.mjs";
+import { applySold, stripeKey } from "./checkout-core.mjs";
 
 // Everything the shop saves (catalog + uploaded photos) lives in one Netlify Blobs store.
 export function store() {
@@ -64,12 +64,12 @@ export async function readCatalog(req) {
   return applySold(c, sold);
 }
 
-// Minimal Stripe API call with the key saved in Netlify (STRIPE_SECRET_KEY).
+// Minimal Stripe API call with the key saved in Netlify (WEBSITE_CART).
 export async function stripeApi(path, { method = "GET", body } = {}) {
   const r = await fetch("https://api.stripe.com/v1" + path, {
     method,
     headers: {
-      Authorization: "Bearer " + (process.env.STRIPE_SECRET_KEY || ""),
+      Authorization: "Bearer " + stripeKey(process.env),
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: body ? String(body) : undefined,
