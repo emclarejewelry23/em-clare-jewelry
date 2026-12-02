@@ -40,6 +40,8 @@ The cart only appears once the two settings below are in Netlify. Until then, ea
 2. **Webhook.** In Stripe: **Developers → Webhooks → Add endpoint**. URL: `https://emclarejewelry.com/api/stripe-webhook`. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`. Save, click **Reveal** under *Signing secret*, and add it in Netlify as `STRIPE_WEBHOOK_SECRET`.
 3. **Redeploy** (Deploys → Trigger deploy) so the settings take effect.
 
+Whenever either value is changed later (for example, a new Stripe key), redeploy again. Running functions keep the old value until the next deploy.
+
 Optional:
 - **Shipping charge:** Jennifer sets it in **Manage shop → Shop details** (0 = free shipping).
 - **Sales tax:** after Stripe Tax is set up with her Texas registration, add `STRIPE_AUTOMATIC_TAX` = `on` in Netlify and redeploy.
