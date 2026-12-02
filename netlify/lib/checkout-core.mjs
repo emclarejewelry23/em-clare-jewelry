@@ -14,9 +14,10 @@ export function buyable(p) {
   return Boolean(p && typeof p === "object" && !p.hidden && p.status !== "sold" && cents(p.price) > 0);
 }
 
-// The Stripe key lives in Netlify as WEBSITE_CART (STRIPE_SECRET_KEY also works).
+// The Stripe key lives in Netlify as WEBSITE_CART. WEBSITE_CART_2 (the replacement key)
+// takes priority when present, and STRIPE_SECRET_KEY also works.
 export function stripeKey(env) {
-  return String((env && (env.WEBSITE_CART || env.STRIPE_SECRET_KEY)) || "").trim();
+  return String((env && (env.WEBSITE_CART_2 || env.WEBSITE_CART || env.STRIPE_SECRET_KEY)) || "").trim();
 }
 
 export function settings(env, catalog) {

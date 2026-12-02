@@ -64,7 +64,7 @@ export async function readCatalog(req) {
   return applySold(c, sold);
 }
 
-// Minimal Stripe API call with the key saved in Netlify (WEBSITE_CART).
+// Minimal Stripe API call with the key saved in Netlify (WEBSITE_CART_2 or WEBSITE_CART).
 export async function stripeApi(path, { method = "GET", body } = {}) {
   const r = await fetch("https://api.stripe.com/v1" + path, {
     method,
